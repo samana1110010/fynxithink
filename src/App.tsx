@@ -200,8 +200,33 @@ function App() {
                   gm.modifyStat('knowledge', 25);
                   gm.modifyStat('reputation', 20);
                   gm.advanceTime(4);
-                  gm.pushNotification("Completed course! salary potential boosted.", "success");
-                  gm.recordDecision("Invested in education course");
+
+                  const facts = [
+                    {
+                      title: "University Course: Budgeting Basics",
+                      text: "Lesson 1: The 50/30/20 Rule.\n\nAllocate 50% of net income to Needs (rent, bills), 30% to Wants (fun, gadgets), and 20% to Savings or Investments. This keeps your cash flow healthy and builds your wealth automatically."
+                    },
+                    {
+                      title: "University Course: Rule of 72",
+                      text: "Lesson 2: The Rule of 72.\n\nTo estimate how fast your investments will double, divide 72 by your annual rate of return. For example, a stock portfolio returning 8% annually will double your money in roughly 9 years (72 / 8 = 9)!"
+                    },
+                    {
+                      title: "University Course: Compound Interest",
+                      text: "Lesson 3: The Power of Compounding.\n\nCompounding is earning returns on your past returns. Over 30 years, small daily investments grow exponentially. As Einstein said: 'He who understands it, earns it; he who doesn't, pays it.'"
+                    },
+                    {
+                      title: "University Course: Inflation and Yield",
+                      text: "Lesson 4: Inflation Risk.\n\nIf inflation is 4% and your bank savings account pays 1% interest, you are losing 3% of your purchasing power every year. To grow wealth, you must invest in assets that outpace inflation (like stocks or real estate)."
+                    },
+                    {
+                      title: "University Course: Emergency Buffers",
+                      text: "Lesson 5: Emergency Liquidity.\n\nAlways maintain a liquid emergency fund equal to 3-6 months of living expenses in a savings account. This prevents you from being forced to borrow high-interest loans when unexpected expenses hit."
+                    }
+                  ];
+
+                  const randomFact = facts[Math.floor(Math.random() * facts.length)];
+                  gm.recordDecision(`Completed University Course: ${randomFact.title}`);
+
                   // Trigger ROI lesson
                   if (!gm.unlockedLessons.includes('education_roi')) {
                     gm.unlockedLessons.push('education_roi');
@@ -212,6 +237,18 @@ function App() {
                     studyObj.completed = true;
                     gm.checkObjectives();
                   }
+
+                  // Open interactive educational popup
+                  setCurrentEvent({
+                    title: randomFact.title,
+                    description: randomFact.text,
+                    choices: [
+                      { label: 'Understood (Complete Course)', action: () => {
+                          gm.pushNotification("Completed course! salary potential boosted.", "success");
+                      }}
+                    ],
+                    onClose: () => setCurrentEvent(null)
+                  });
                 } else {
                   gm.pushNotification("Not enough cash.", "danger");
                 }
