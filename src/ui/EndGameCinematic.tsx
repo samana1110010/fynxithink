@@ -14,37 +14,34 @@ export const EndGameCinematic: React.FC<EndGameProps> = ({ stats, history, netWo
   };
 
   const getEndingMessage = () => {
-    if (stats.cash > 25000 && stats.health < 40) {
-      return "You became wealthy, but at the cost of your health.";
+    if (netWorth > 100000 && stats.creditScore >= 750) {
+      return "You built an excellent credit rating and massive wealth. You are a financial master!";
     }
-    if (stats.stress > 80) {
-      return "You pushed yourself to the brink. Was the money worth the burnout?";
+    if (stats.creditScore < 600) {
+      return "Your credit score plummeted. High-interest debt and defaults have crippled your financial future.";
     }
-    if (stats.happiness < 30) {
-      return "You survived the city, but you forgot to live.";
+    if (stats.knowledge > 80 && netWorth > 50000) {
+      return "Your focus on education and smart investments built a sustainable financial foundation.";
     }
-    if (stats.cash > 20000 && stats.happiness > 60) {
-      return "Your disciplined decisions created financial freedom and a balanced life.";
+    if (netWorth < 10000) {
+      return "You struggled to build assets and ended up financially vulnerable in the city.";
     }
-    if (stats.cash < 5000) {
-      return "You prioritized short-term comfort over long-term security. You are financially vulnerable.";
-    }
-    return "Life is a series of trade-offs. You survived the initial grind of the city.";
+    return "You survived the initial grind of the city, achieving a balanced portfolio.";
   };
 
   return (
     <div className="cinematic-overlay animate-fade-in interactive">
       <div className="cinematic-content">
-        <h1 className="cinematic-title">2 Years Later...</h1>
+        <h1 className="cinematic-title">Career Simulation Concluded...</h1>
         
         <div className="summary-section">
           <h2>Final Status</h2>
           <div className="summary-stats">
             <div className="s-item"><span>Total Net Worth:</span> <span className="s-val text-green">{formatMoney(netWorth)}</span></div>
             <div className="s-item"><span>Liquid Cash:</span> <span className="s-val text-green">{formatMoney(stats.cash)}</span></div>
-            <div className="s-item"><span>Health:</span> <span className="s-val text-red">{Math.round(stats.health)}/100</span></div>
-            <div className="s-item"><span>Happiness:</span> <span className="s-val text-pink">{Math.round(stats.happiness)}/100</span></div>
-            <div className="s-item"><span>Stress:</span> <span className="s-val text-purple">{Math.round(stats.stress)}/100</span></div>
+            <div className="s-item"><span>Credit Score:</span> <span className="s-val text-blue">{stats.creditScore}</span></div>
+            <div className="s-item"><span>Reputation:</span> <span className="s-val text-purple">{stats.reputation}/100</span></div>
+            <div className="s-item"><span>Knowledge:</span> <span className="s-val text-orange">{stats.knowledge}/100</span></div>
           </div>
         </div>
 

@@ -1,35 +1,63 @@
 import { useEffect, useState } from 'react';
 import { GameManager } from './game/GameManager';
 import type { DailyDiff } from './game/GameManager';
-import { HUD } from './ui/HUD';
 import { EventModal } from './ui/EventModal';
 import type { EventModalProps } from './ui/EventModal';
 import { EndGameCinematic } from './ui/EndGameCinematic';
-import { PlayerProfilePanel } from './ui/PlayerProfilePanel';
-import { ObjectivesPanel } from './ui/ObjectivesPanel';
-import { NotificationFeed } from './ui/NotificationFeed';
 import { DaySummaryModal } from './ui/DaySummaryModal';
 import { MarketBoard } from './ui/MarketBoard';
 import { CompanionDialogue } from './ui/CompanionDialogue';
 import type { CompanionMessage } from './game/GameManager';
 import { World3D } from './game/scenes/World3D';
+import { FinancialHub } from './ui/FinancialHub';
+import { AcademyLessons } from './ui/AcademyLessons';
+import { ProfileModal } from './ui/ProfileModal';
 
 function App() {
+  const gm = GameManager.getInstance();
   const [currentEvent, setCurrentEvent] = useState<EventModalProps | null>(null);
   const [gameOver, setGameOver] = useState<{ stats: any, history: string[], netWorth: number } | null>(null);
   const [daySummary, setDaySummary] = useState<{ diff: DailyDiff, msg: string } | null>(null);
   const [showMarket, setShowMarket] = useState(false);
+  const [showFinancialHub, setShowFinancialHub] = useState(false);
+  const [activeAcademyLesson, setActiveAcademyLesson] = useState<string | null>(null);
   const [companionMessage, setCompanionMessage] = useState<CompanionMessage | null>(null);
-  const [energy, setEnergy] = useState(100);
+  const [hour, setHour] = useState(8);
   const [day, setDay] = useState(1);
   const [interactionPrompt, setInteractionPrompt] = useState<string | null>(null);
+  const [gameMode, setGameMode] = useState<'career' | 'sandbox'>('career');
+  const [showProfile, setShowProfile] = useState(false);
+  const [profile, setProfile] = useState({ ...gm.profile });
+  const [cash, setCash] = useState(gm.stats.cash);
 
   useEffect(() => {
-    const gm = GameManager.getInstance();
-    
+    const interval = setInterval(() => {
+      setCash(gm.stats.cash);
+      setProfile({ ...gm.profile });
+    }, 200);
+    return () => clearInterval(interval);
+  }, [gm]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'Tab' || e.code === 'KeyP') {
+        if (!gameOver && !currentEvent && !daySummary && !showMarket && !showFinancialHub && !activeAcademyLesson) {
+          e.preventDefault();
+          setShowProfile(prev => !prev);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [gameOver, currentEvent, daySummary, showMarket, showFinancialHub, activeAcademyLesson]);
+
+  useEffect(() => {
     gm.setCallbacks(
-      (stats) => { setEnergy(stats.energy); },
-      (time) => { setDay(time.day); },
+      () => {}, // stats changed callback (HUD polls automatically)
+      (time) => { 
+        setDay(time.day); 
+        setHour(time.hour);
+      },
       (title, description, choices) => {
         setCurrentEvent({ title, description, choices, onClose: () => setCurrentEvent(null) });
       },
@@ -45,25 +73,24 @@ function App() {
     );
 
     // Initial setup
-    gm.pushNotification("Welcome to MoneySim 3D", "success");
-    gm.pushNotification("Walk up to a building and press SPACE", "info");
+    gm.pushNotification("Welcome to FYNX", "success");
+    gm.pushNotification("Walk up to a building reception desk and press SPACE", "info");
 
     return () => {
-      // Clean up game manager subscriptions if needed
+      // Clean up game manager subscriptions
     };
-  }, []);
+  }, [gm]);
 
   const handleZoneInteraction = (zoneId: string) => {
-    const gm = GameManager.getInstance();
     const ce = gm.consequenceEngine;
 
     switch (zoneId) {
       case 'apartment':
         setCurrentEvent({
-          title: 'Apartments Reception',
-          description: 'Hey! Your friend is waiting in the lobby for you.',
+          title: 'Apartments Reception (Home)',
+          description: 'Ready to sleep and start a new day? Or do you want to lend money/get coverage?',
           choices: [
-            { label: 'Sleep (End Day)', action: () => gm.endDay() },
+            { label: 'Sleep (End Day & Advance)', action: () => gm.endDay() },
             { label: 'Lend Friend ₹2000', action: () => ce.handleLendMoneyToFriend() },
             { label: 'Leave', action: () => {} }
           ],
@@ -71,41 +98,49 @@ function App() {
         });
         break;
       case 'office':
-        setCurrentEvent({
-          title: 'Corporate HQ Reception',
-          description: '"Welcome back. Are you clocking in for a normal shift or overtime?"',
-          choices: [
-            { label: 'Work Overtime (+1500 Cash)', action: () => ce.handleWorkOvertime() },
-            { label: 'Normal Shift', action: () => {
-                gm.modifyStat('cash', 800);
-                gm.modifyStat('energy', -20);
-                gm.modifyStat('stress', 5);
-                gm.advanceTime(8);
-                gm.recordDecision("Worked a normal shift");
-                gm.pushNotification("Worked normal shift", "info");
-            }},
-            { label: 'Gossip (-20 Energy, +15 Rep)', action: () => {
-                gm.modifyStat('energy', -20);
-                gm.modifyStat('reputation', 15);
-                gm.pushNotification("Reputation increased!", "success");
-            }},
-            { label: 'Leave', action: () => {} }
-          ],
-          onClose: () => setCurrentEvent(null)
-        });
+        if (gm.mode === 'career' && gm.chapter === 1) {
+          setCurrentEvent({
+            title: 'Corporate HQ Reception',
+            description: '"I am sorry, but corporate positions require college graduation credentials! Go study or perform odd jobs first."',
+            choices: [
+              { label: 'Perform Odd Jobs (+₹600, 4h)', action: () => {
+                  gm.modifyStat('cash', 600, 'Odd Jobs');
+                  gm.advanceTime(4);
+                  gm.recordDecision("Worked odd jobs");
+                  gm.pushNotification("Worked odd jobs: +₹600", "info");
+              }},
+              { label: 'Leave', action: () => {} }
+            ],
+            onClose: () => setCurrentEvent(null)
+          });
+        } else {
+          setCurrentEvent({
+            title: 'Corporate HQ Reception',
+            description: '"Welcome back. Are you clocking in for a normal shift or working overtime?"',
+            choices: [
+              { label: 'Work Overtime (+₹1500 Cash, 4h)', action: () => ce.handleWorkOvertime() },
+              { label: 'Normal Shift (+₹800 Cash, 8h)', action: () => {
+                  gm.modifyStat('cash', 800, 'Normal Shift');
+                  gm.advanceTime(8);
+                  gm.recordDecision("Worked a normal shift");
+                  gm.pushNotification("Worked normal shift: +₹800", "info");
+                  const jobObj = gm.objectives.find(o => o.id === 'ch2_job');
+                  if (jobObj) jobObj.completed = true;
+                  gm.checkObjectives();
+              }},
+              { label: 'Leave', action: () => {} }
+            ],
+            onClose: () => setCurrentEvent(null)
+          });
+        }
         break;
       case 'hospital':
         setCurrentEvent({
-          title: 'Hospital Reception',
-          description: '"Hello, do you need to pay for a medical checkup today?"',
+          title: 'City Hospital Desk',
+          description: '"Protect yourself. Purchase Health Insurance for ₹1500/mo to cover emergency co-pays, or self-insure?"',
           choices: [
-            { label: 'Get Checkup (-₹500, +20 Health)', action: () => {
-                gm.modifyStat('cash', -500);
-                gm.modifyStat('health', 20);
-                gm.advanceTime(2);
-                gm.recordDecision("Paid for a medical checkup");
-            }},
-            { label: 'Skip Checkup', action: () => ce.handleSkipHealthcare() },
+            { label: 'Buy Health Insurance (-₹1500)', action: () => ce.handleBuyInsurance() },
+            { label: 'Opt Out / Self-Insure', action: () => ce.handleSkipHealthcare() },
             { label: 'Leave', action: () => {} }
           ],
           onClose: () => setCurrentEvent(null)
@@ -114,53 +149,71 @@ function App() {
       case 'mall':
         setCurrentEvent({
           title: 'The Mall Info Desk',
-          description: '"Welcome to the Mall! Treat yourself to something nice today!"',
+          description: '"Welcome to the Mall! Treat yourself to something nice today or purchase warranties!"',
           choices: [
             { label: 'Impulse Shopping (-₹1500)', action: () => ce.handleImpulseShopping() },
-            { label: 'Skip Meal (Save Money)', action: () => ce.handleSkipMeal() },
+            { label: 'Extended Electronics Warranty (-₹300)', action: () => ce.handleBuyExtendedWarranty() },
             { label: 'Leave', action: () => {} }
           ],
           onClose: () => setCurrentEvent(null)
         });
         break;
       case 'bank':
-        setCurrentEvent({
-          title: 'City Bank Reception',
-          description: '"Welcome to the Bank. Would you like to view the market board or speak to a loan officer?"',
-          choices: [
-            { label: 'View Market Board', action: () => setShowMarket(true) },
-            { label: 'Take ₹5000 Loan', action: () => ce.handleTakeLoan() },
-            { label: 'Buy Market Tip (-₹500)', action: () => {
-                if (gm.stats.cash >= 500) {
-                  gm.modifyStat('cash', -500);
-                  gm.modifyStat('knowledge', 10);
-                  gm.pushNotification("Knowledge increased. Market might swing soon.", "info");
-                  gm.triggerCompanionAdvice("Information is power, but don't blindly trust everyone in a suit.", 'neutral');
-                } else {
-                  gm.pushNotification("Not enough cash.", "danger");
-                }
-            }},
-            { label: 'Leave', action: () => {} }
-          ],
-          onClose: () => setCurrentEvent(null)
-        });
+        if (gm.mode === 'career' && gm.chapter < 3) {
+          setCurrentEvent({
+            title: 'City Bank Reception',
+            description: '"Welcome to City Bank. Lacking active investor credentials, stock market dashboards are locked until Chapter 3. You can still apply for standard loans."',
+            choices: [
+              { label: 'Take ₹5000 Loan (24% interest)', action: () => ce.handleTakeLoan() },
+              { label: 'Leave', action: () => {} }
+            ],
+            onClose: () => setCurrentEvent(null)
+          });
+        } else {
+          setCurrentEvent({
+            title: 'City Bank Reception',
+            description: '"Welcome to City Bank. Would you like to view the stock market or take a loan?"',
+            choices: [
+              { label: 'View Market Board', action: () => {
+                  setShowMarket(true);
+                  const mktObj = gm.objectives.find(o => o.id === 'sandbox_market');
+                  if (mktObj) {
+                    mktObj.completed = true;
+                    gm.checkObjectives();
+                  }
+              } },
+              { label: 'Take ₹5000 Loan (24% interest)', action: () => ce.handleTakeLoan() },
+              { label: 'Leave', action: () => {} }
+            ],
+            onClose: () => setCurrentEvent(null)
+          });
+        }
         break;
       case 'university':
         setCurrentEvent({
           title: 'City University',
-          description: '"Invest in your future. Upskilling takes time and energy, but raises your earning potential permanently."',
+          description: '"Upgrade your skills. Upskilling takes time and tuition fees, but permanent credentials boost salary potential."',
           choices: [
-            { label: 'Take Course (-₹2000, -40 Energy)', action: () => {
-                if (gm.stats.cash >= 2000 && gm.stats.energy >= 40) {
-                  gm.modifyStat('cash', -2000);
-                  gm.modifyStat('energy', -40);
+            { label: 'Take Certification Course (-₹2000, 4h)', action: () => {
+                if (gm.stats.cash >= 2000) {
+                  gm.modifyStat('cash', -2000, 'Education');
                   gm.modifyStat('knowledge', 25);
-                  gm.modifyStat('reputation', 25); // Reputation boosts salary
+                  gm.modifyStat('reputation', 20);
                   gm.advanceTime(4);
-                  gm.pushNotification("Completed course! Salary potential increased.", "success");
-                  gm.recordDecision("Invested in education");
+                  gm.pushNotification("Completed course! salary potential boosted.", "success");
+                  gm.recordDecision("Invested in education course");
+                  // Trigger ROI lesson
+                  if (!gm.unlockedLessons.includes('education_roi')) {
+                    gm.unlockedLessons.push('education_roi');
+                  }
+                  // Complete ch1_study objective
+                  const studyObj = gm.objectives.find(o => o.id === 'ch1_study');
+                  if (studyObj) {
+                    studyObj.completed = true;
+                    gm.checkObjectives();
+                  }
                 } else {
-                  gm.pushNotification("Not enough cash or energy.", "danger");
+                  gm.pushNotification("Not enough cash.", "danger");
                 }
             }},
             { label: 'Leave', action: () => {} }
@@ -169,22 +222,87 @@ function App() {
         });
         break;
       case 'realestate':
+        if (gm.mode === 'career' && gm.chapter < 5) {
+          setCurrentEvent({
+            title: 'Real Estate Broker',
+            description: '"Welcome. Commercial rental flat acquisitions are highly restricted. Real estate brokers require Chapter 5: Wealth Builder credentials and high net worth structures before listing flat properties."',
+            choices: [
+              { label: 'Leave', action: () => {} }
+            ],
+            onClose: () => setCurrentEvent(null)
+          });
+        } else {
+          setCurrentEvent({
+            title: 'Real Estate Broker',
+            description: '"Invest in tangible assets. Property yields consistent daily passive returns. Buy commercial flat?"',
+            choices: [
+              { label: 'Buy Rental Flat (-₹25,000)', action: () => {
+                  if (gm.stats.cash >= 25000) {
+                    gm.modifyStat('cash', -25000, 'Real Estate');
+                    gm.netWorth.investments += 25000;
+                    (gm as any).rentalIncome = ((gm as any).rentalIncome || 0) + 1000;
+                    gm.pushNotification("Bought property! +₹1,000/day passive cash flow.", "success");
+                    gm.recordDecision("Purchased Real Estate Flat");
+                    
+                    if (!gm.unlockedLessons.includes('real_estate_passive')) {
+                      gm.unlockedLessons.push('real_estate_passive');
+                    }
+                    const propObj = gm.objectives.find(o => o.id === 'ch5_passive');
+                    if (propObj) propObj.completed = true;
+                    gm.checkObjectives();
+                  } else {
+                    gm.pushNotification("Not enough cash.", "danger");
+                  }
+              }},
+              { label: 'Leave', action: () => {} }
+            ],
+            onClose: () => setCurrentEvent(null)
+          });
+        }
+        break;
+      case 'dealership': {
+        const expObj = gm.objectives.find(o => o.id === 'sandbox_explore');
+        if (expObj) {
+          expObj.completed = true;
+          gm.checkObjectives();
+        }
+        if (gm.carOwned) {
+          setCurrentEvent({
+            title: 'Auto Showroom Reception',
+            description: '"Congratulations on your premium hatchback! Your vehicle is parked outside your apartment building, ready to drive anytime."',
+            choices: [
+              { label: 'Leave', action: () => {} }
+            ],
+            onClose: () => setCurrentEvent(null)
+          });
+        } else {
+          setCurrentEvent({
+            title: 'Auto Showroom Reception',
+            description: '"Welcome to the City Auto Showroom! Speed up your daily commute and city exploration. Purchase a new red hatchback for ₹18,000?"',
+            choices: [
+              { label: 'Purchase Hatchback (-₹18,000)', action: () => {
+                  if (gm.stats.cash >= 18000) {
+                    gm.modifyStat('cash', -18000, 'Car Purchase');
+                    gm.carOwned = true;
+                    gm.pushNotification("Congratulations! You purchased the hatchback. Walk near it and press [F] to drive!", "success");
+                    gm.recordDecision("Purchased hatchback vehicle");
+                  } else {
+                    gm.pushNotification("Insufficient cash to buy a car! Earn more cash first.", "danger");
+                  }
+              }},
+              { label: 'Leave', action: () => {} }
+            ],
+            onClose: () => setCurrentEvent(null)
+          });
+        }
+        break;
+      }
+      case 'playerhouse':
         setCurrentEvent({
-          title: 'Real Estate Broker',
-          description: '"Property is the ultimate passive income. Want to buy a rental apartment?"',
+          title: 'My Bedroom (Home)',
+          description: '"Ready to sleep and start a new day in your cozy cottage home?"',
           choices: [
-            { label: 'Buy Apartment (-₹25000)', action: () => {
-                if (gm.stats.cash >= 25000) {
-                  gm.modifyStat('cash', -25000);
-                  gm.netWorth.investments += 25000;
-                  (gm as any).rentalIncome = ((gm as any).rentalIncome || 0) + 1000;
-                  gm.pushNotification("Bought rental property! +₹1000/day passive income.", "success");
-                  gm.recordDecision("Purchased Real Estate");
-                  gm.triggerCompanionAdvice("Real estate builds generational wealth. Great move!", "neutral");
-                } else {
-                  gm.pushNotification("Not enough cash.", "danger");
-                }
-            }},
+            { label: 'Sleep (End Day & Advance)', action: () => gm.endDay() },
             { label: 'Leave', action: () => {} }
           ],
           onClose: () => setCurrentEvent(null)
@@ -193,29 +311,59 @@ function App() {
     }
   };
 
+  const openFinancialHub = () => {
+    setShowFinancialHub(true);
+    const budgetObj = gm.objectives.find(o => o.id === 'ch1_budget');
+    if (budgetObj) {
+      budgetObj.completed = true;
+      gm.checkObjectives();
+    }
+  };
+
+  const toggleGameMode = () => {
+    const nextMode = gameMode === 'career' ? 'sandbox' : 'career';
+    gm.setMode(nextMode);
+    setGameMode(nextMode);
+    gm.pushNotification(`Switched to ${nextMode.toUpperCase()} mode!`, 'info');
+  };
+
   return (
     <div className="app-container">
       <World3D 
         onInteract={handleZoneInteraction} 
         onHover={(label: string | null) => setInteractionPrompt(label)}
-        isPaused={!!currentEvent || !!gameOver || !!daySummary || showMarket} 
-        energy={energy}
+        isPaused={!!currentEvent || !!gameOver || !!daySummary || showMarket || showFinancialHub || !!activeAcademyLesson || showProfile} 
+        hour={hour}
         day={day}
+        onOpenProfile={() => setShowProfile(true)}
       />
 
-      {interactionPrompt && !currentEvent && !gameOver && !daySummary && !showMarket && (
+      {interactionPrompt && !currentEvent && !gameOver && !daySummary && !showMarket && !showFinancialHub && !activeAcademyLesson && !showProfile && (
         <div className="interaction-prompt glass">
           [SPACE] Enter {interactionPrompt}
         </div>
       )}
       
-      <div className="ui-layer" style={{ pointerEvents: (currentEvent || gameOver || daySummary || showMarket) ? 'auto' : 'none' }}>
+      <div className="ui-layer" style={{ pointerEvents: (currentEvent || gameOver || daySummary || showMarket || showFinancialHub || activeAcademyLesson || showProfile) ? 'auto' : 'none' }}>
         {!gameOver && (
           <>
-            <HUD />
-            <PlayerProfilePanel />
-            <ObjectivesPanel />
-            <NotificationFeed />
+            {/* Sleek Minimal HUD Top Bar */}
+            {!showProfile && (
+              <div className="minimal-hud glass animate-fade-in" onClick={() => setShowProfile(true)} style={{ pointerEvents: 'auto' }}>
+                <div className="hud-avatar">👤</div>
+                <div className="hud-summary">
+                  <span className="hud-name">{profile.name}</span>
+                  <span className="hud-cash">₹{cash.toLocaleString('en-IN')}</span>
+                </div>
+                <div className="hud-time-tag">Day {day}</div>
+                <div className="hud-profile-hint">Press [Tab] for Profile</div>
+              </div>
+            )}
+            
+            {/* Mode Switcher Button on Screen */}
+            <button className="mode-toggle-btn glass" onClick={toggleGameMode} style={{ pointerEvents: 'auto' }}>
+              ⚙️ Switch to {gameMode === 'career' ? 'Sandbox' : 'Career'}
+            </button>
           </>
         )}
 
@@ -232,6 +380,22 @@ function App() {
           <MarketBoard onClose={() => setShowMarket(false)} />
         )}
 
+        {showFinancialHub && !gameOver && (
+          <FinancialHub 
+            onClose={() => setShowFinancialHub(false)} 
+            onOpenLesson={(lessonId) => {
+              setActiveAcademyLesson(lessonId);
+            }}
+          />
+        )}
+
+        {activeAcademyLesson && !gameOver && (
+          <AcademyLessons 
+            lessonId={activeAcademyLesson} 
+            onClose={() => setActiveAcademyLesson(null)} 
+          />
+        )}
+
         {daySummary && !gameOver && (
           <DaySummaryModal 
             diff={daySummary.diff} 
@@ -245,6 +409,13 @@ function App() {
           onClear={() => setCompanionMessage(null)} 
         />
 
+        {showProfile && !gameOver && (
+          <ProfileModal 
+            onClose={() => setShowProfile(false)} 
+            onOpenFinancialHub={openFinancialHub}
+          />
+        )}
+
         {gameOver && (
           <EndGameCinematic stats={gameOver.stats} history={gameOver.history} netWorth={gameOver.netWorth} />
         )}
@@ -254,3 +425,4 @@ function App() {
 }
 
 export default App;
+

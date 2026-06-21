@@ -19,10 +19,6 @@ export const DaySummaryModal: React.FC<DaySummaryProps> = ({ diff, message, onCl
     return val > 0 ? 'text-green' : 'text-red';
   };
 
-  const formatStat = (val: number) => {
-    return val > 0 ? `+${Math.round(val)}` : Math.round(val).toString();
-  };
-
   return (
     <div className="summary-overlay">
       <div className="summary-card glass animate-fade-in interactive">
@@ -41,15 +37,6 @@ export const DaySummaryModal: React.FC<DaySummaryProps> = ({ diff, message, onCl
           <div className="s-row">
             <span>Investment Change:</span>
             <span className={getStatClass(diff.investmentChange)}>{formatMoney(diff.investmentChange)}</span>
-          </div>
-          <div className="s-divider"></div>
-          <div className="s-row">
-            <span>Health Change:</span>
-            <span className={getStatClass(diff.healthChange)}>{formatStat(diff.healthChange)}</span>
-          </div>
-          <div className="s-row">
-            <span>Stress Change:</span>
-            <span className={getStatClass(diff.stressChange, true)}>{formatStat(diff.stressChange)}</span>
           </div>
           <div className="s-divider"></div>
           <div className="s-row total-row">

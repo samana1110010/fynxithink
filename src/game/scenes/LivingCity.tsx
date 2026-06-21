@@ -5,7 +5,7 @@ import * as THREE from 'three';
 export function Traffic() {
   const cars = useMemo(() => {
     const list = [];
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 10; i++) {
       const isXRoad = Math.random() > 0.5;
       const direction = Math.random() > 0.5 ? 1 : -1;
       
@@ -140,6 +140,20 @@ export function Pedestrians() {
           <mesh castShadow receiveShadow position={[0, 1.3, 0]}>
             <sphereGeometry args={[0.25, 8, 8]} />
             <meshStandardMaterial color="#ffccaa" />
+          </mesh>
+          {/* Eyes */}
+          <mesh position={[0.2, 1.4, 0.08]}>
+            <sphereGeometry args={[0.04, 4, 4]} />
+            <meshBasicMaterial color="#000" />
+          </mesh>
+          <mesh position={[0.2, 1.4, -0.08]}>
+            <sphereGeometry args={[0.04, 4, 4]} />
+            <meshBasicMaterial color="#000" />
+          </mesh>
+          {/* Mouth */}
+          <mesh position={[0.22, 1.22, 0]}>
+            <boxGeometry args={[0.02, 0.03, 0.08]} />
+            <meshBasicMaterial color="#c00" />
           </mesh>
         </group>
       ))}

@@ -338,3 +338,120 @@ export function RealEstateBuilding({ w, h, d }: any) {
     </group>
   );
 }
+
+export function CarDealershipBuilding({ w, h, d }: any) {
+  return (
+    <group>
+      {/* Showroom Glass Ceiling */}
+      <mesh position={[0, 8 + (h - 8) / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[w, h - 8, d]} />
+        <meshPhysicalMaterial color="#ffc2d1" transmission={0.9} opacity={1} transparent roughness={0.1} ior={1.4} envMapIntensity={1.5} />
+      </mesh>
+      
+      {/* Front Showroom Sign */}
+      <group position={[0, h - 3, d / 2 + 0.1]}>
+        <mesh>
+          <planeGeometry args={[w - 2, 4]} />
+          <meshBasicMaterial color="#e11d48" />
+        </mesh>
+        <Text position={[0, 0, 0.1]} fontSize={1.5} color="white" outlineWidth={0.05} outlineColor="#000">
+          AUTO SHOWROOM
+        </Text>
+      </group>
+      
+      {/* Structure Columns */}
+      <mesh position={[-w / 4 - 2, 4, 0]} castShadow receiveShadow>
+        <boxGeometry args={[w / 2 - 4, 8, d]} />
+        <meshStandardMaterial color="#f43f5e" roughness={0.2} metalness={0.5} />
+      </mesh>
+      <mesh position={[w / 4 + 2, 4, 0]} castShadow receiveShadow>
+        <boxGeometry args={[w / 2 - 4, 8, d]} />
+        <meshStandardMaterial color="#f43f5e" roughness={0.2} metalness={0.5} />
+      </mesh>
+      <mesh position={[0, 4, -4]} castShadow receiveShadow>
+        <boxGeometry args={[8, 8, d - 8]} />
+        <meshStandardMaterial color="#f43f5e" roughness={0.2} metalness={0.5} />
+      </mesh>
+      
+      {/* Tiny Showroom Cars (decorative box-cars inside showroom floor) */}
+      <group position={[-w / 6, 0.5, 0]}>
+        <mesh castShadow>
+          <boxGeometry args={[2, 0.8, 1]} />
+          <meshStandardMaterial color="#3b82f6" metalness={0.8} roughness={0.2} />
+        </mesh>
+      </group>
+      <group position={[w / 6, 0.5, 0]}>
+        <mesh castShadow>
+          <boxGeometry args={[2, 0.8, 1]} />
+          <meshStandardMaterial color="#e11d48" metalness={0.8} roughness={0.2} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+export function PlayerHouseBuilding({ w, h, d }: any) {
+  return (
+    <group>
+      {/* House Base / Floor */}
+      <mesh position={[0, 0.1, 0]} receiveShadow>
+        <boxGeometry args={[w, 0.2, d]} />
+        <meshStandardMaterial color="#78350f" roughness={0.8} />
+      </mesh>
+      {/* Cottage Walls (Open front, solid sides and back) */}
+      <mesh position={[0, h/2, -d/2 + 0.5]} castShadow>
+        <boxGeometry args={[w, h, 1]} />
+        <meshStandardMaterial color="#fef3c7" roughness={0.9} />
+      </mesh>
+      <mesh position={[-w/2 + 0.5, h/2, 0]} castShadow>
+        <boxGeometry args={[1, h, d]} />
+        <meshStandardMaterial color="#fef3c7" roughness={0.9} />
+      </mesh>
+      <mesh position={[w/2 - 0.5, h/2, 0]} castShadow>
+        <boxGeometry args={[1, h, d]} />
+        <meshStandardMaterial color="#fef3c7" roughness={0.9} />
+      </mesh>
+      {/* Slanted Roof */}
+      <mesh position={[0, h + 1.5, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+        <coneGeometry args={[w * 0.8, 4, 4]} />
+        <meshStandardMaterial color="#991b1b" roughness={0.5} />
+      </mesh>
+      
+      {/* Interior Furniture: The Bed! */}
+      <group position={[-w/4, 0.2, -d/4]}>
+        {/* Mattress */}
+        <mesh position={[0, 0.4, 0]} castShadow>
+          <boxGeometry args={[3, 0.8, 5]} />
+          <meshStandardMaterial color="#38bdf8" roughness={0.8} />
+        </mesh>
+        {/* Pillow */}
+        <mesh position={[0, 0.9, -2]} castShadow>
+          <boxGeometry args={[2.4, 0.3, 1]} />
+          <meshStandardMaterial color="#f8fafc" roughness={0.9} />
+        </mesh>
+        {/* Blanket/Sheet folded */}
+        <mesh position={[0, 0.81, 1]} castShadow>
+          <boxGeometry args={[3.05, 0.05, 3.01]} />
+          <meshStandardMaterial color="#bae6fd" roughness={0.9} />
+        </mesh>
+        {/* Headboard */}
+        <mesh position={[0, 1.2, -2.4]} castShadow>
+          <boxGeometry args={[3.2, 2, 0.2]} />
+          <meshStandardMaterial color="#78350f" />
+        </mesh>
+      </group>
+      
+      {/* Interior Furniture: Wardrobe/Cabinet */}
+      <mesh position={[w/4, 2.5, -d/3]} castShadow>
+        <boxGeometry args={[2, 5, 2.5]} />
+        <meshStandardMaterial color="#78350f" roughness={0.9} />
+      </mesh>
+      
+      {/* Cozy Rug */}
+      <mesh position={[0, 0.21, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[6, 4]} />
+        <meshStandardMaterial color="#ec4899" roughness={0.9} />
+      </mesh>
+    </group>
+  );
+}
